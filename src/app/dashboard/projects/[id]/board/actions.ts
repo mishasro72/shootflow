@@ -287,9 +287,12 @@ export async function saveLinkCard(input: LinkCardInput): Promise<BoardActionRes
 
   const found = await fetchLinkPreview(url);
   const preview = found?.preview ?? null;
+  // Not a page (or an unreadable one): the address may be a picture itself, such as
+  // i.pinimg.com/…/photo.jpg. fetchPreviewImage keeps it only if its bytes are a picture.
+  const imageUrl = preview?.image ?? (found ? null : url);
   let imageKey: string | null = null;
-  if (preview?.image && uploadsEnabled()) {
-    const image = await fetchPreviewImage(preview.image);
+  if (imageUrl && uploadsEnabled()) {
+    const image = await fetchPreviewImage(imageUrl);
     if (image) {
       const project = { id: card.project_id, workspace_id: card.workspace_id };
       const fileName = `${siteOf(url)}-preview.${EXTENSIONS[image.type]}`;
