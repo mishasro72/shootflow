@@ -10,6 +10,8 @@ import { getEnv } from "@/lib/env";
 import { uploadsEnabled } from "@/lib/storage/availability";
 import { signDownload } from "@/lib/storage/r2";
 import { placeLight } from "@/lib/sun/place-light";
+import { shootWeather } from "@/lib/weather/fetch-weather";
+import { valueAt } from "@/lib/weather/nws";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { utcToZonedLocal } from "@/lib/time/zoned";
 
@@ -74,8 +76,15 @@ export default async function BoardPage({ params }: Props) {
       if (!coords) return { ...card, place_light: null };
       if (!shootDate) return { ...card, place_light: "noDate" };
       const zone = placeMeta(item.payload).timeZone ?? project.timezone;
+      // Shoot day weather from NWS (US only, up to seven days ahead); its cloud cover also
+      // tells the shadow dial how hard the light is.
+      const weather = project.shoot_start
+        ? await shootWeather(coords.lat, coords.lng, new Date(project.shoot_start))
+        : null;
+      const grid = weather?.grid ?? null;
       return {
         ...card,
+        place_weather: weather?.view ?? null,
         place_light: placeLight(
           shootDate,
           coords.lat,
@@ -84,6 +93,7 @@ export default async function BoardPage({ params }: Props) {
           locale,
           tProject("lightNone"),
           project.shoot_start,
+          grid ? (at) => valueAt(grid.skyCover, at) : undefined,
         ),
       };
     }),

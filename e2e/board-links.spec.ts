@@ -115,11 +115,16 @@ test("a place card from Google search shows the map, the light and the shadows o
   await expect(shadow).toContainText(b.sunFrom.S);
   await expect(shadow).toContainText(b.shadowTo.N);
   await expect(shadow).toContainText(/ft/);
+  // A past shoot has no forecast: the light is estimated for a clear sky; at noon it is hard.
+  await expect(shadow.getByTestId("light-quality")).toContainText(b.lightLevel.hard);
+  await expect(shadow.getByTestId("light-quality")).toContainText(en.Board.lightClearSky);
+  await expect(card.getByTestId("weather")).toHaveCount(0);
   // At 9 AM the sun is in the south-east and the shadow falls to the north-west.
   await shadow.getByRole("slider", { name: b.shadowTime }).fill(String(9 * 60));
   await expect(shadow).toContainText(/9:00\sAM/);
   await expect(shadow).toContainText(b.sunFrom.SE);
   await expect(shadow).toContainText(b.shadowTo.NW);
+  await expect(shadow.getByTestId("light-quality")).toContainText(b.lightLevel.medium);
   await expectNoHorizontalScroll(page);
 
   // A place typed by hand: a map search for its address, and no light (no coordinates).
@@ -136,4 +141,23 @@ test("a place card from Google search shows the map, the light and the shadows o
   // Everything survives a reload.
   await page.reload();
   await expect(page.getByRole("article", { name: PLACE.name }).getByTestId("place-light")).toBeVisible();
+});
+
+test("a place card for a shoot more than a week ahead says when the forecast will come", async ({ page }) => {
+  await mockPlaces(page);
+  await signUpFresh(page);
+  // Ten days from today: beyond the seven days NWS forecasts, so nothing is asked of it.
+  const later = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  await openBoard(page, "Later board", later);
+
+  await addCard(page, b.kinds.LOCATION);
+  const editor = page.getByTestId("card-editor");
+  await editor.getByRole("combobox", { name: f.placeSearch }).fill("Dix Park");
+  await page.getByRole("option", { name: new RegExp(PLACE.name) }).click();
+  await editor.getByRole("button", { name: b.save }).click();
+  await expect(editor).toHaveCount(0);
+
+  const card = page.getByRole("article", { name: PLACE.name });
+  await expect(card.getByTestId("weather")).toHaveText(en.Weather.later);
+  await expectNoHorizontalScroll(page);
 });

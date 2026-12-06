@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { PlaceSearch } from "@/components/places/place-search";
+import { WeatherInfo } from "@/components/weather/weather-info";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -240,8 +241,8 @@ function useLinkLook(item: BoardItem, meta: ReturnType<typeof linkMeta>) {
 
 /**
  * A place card: a link to the map (by Google place ID, or a search for the address typed
- * by hand), the light of the shoot day at that place and the shadows through that day,
- * worked out on the server.
+ * by hand), the light of the shoot day at that place, the weather at the shoot (US only)
+ * and the shadows through that day, worked out on the server.
  */
 function PlaceInfo({ item }: { item: BoardItem }) {
   const t = useTranslations("Board");
@@ -278,6 +279,12 @@ function PlaceInfo({ item }: { item: BoardItem }) {
             <dd>{light.sunset}</dd>
           </dl>
         </div>
+      )}
+      {light && light !== "noDate" && item.place_weather && (
+        <WeatherInfo
+          view={item.place_weather}
+          time={light.sun.find((step) => step.minute === light.openAt)?.time ?? null}
+        />
       )}
       {light && light !== "noDate" && <ShadowDial sun={light.sun} openAt={light.openAt} />}
     </div>

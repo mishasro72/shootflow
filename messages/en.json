@@ -359,6 +359,37 @@
       "SW": "to the southwest",
       "W": "to the west",
       "NW": "to the northwest"
-    }
+    },
+    "lightQuality": "{level}: {reason}.",
+    "lightLevel": {
+      "hard": "Hard light",
+      "medium": "Medium light",
+      "soft": "Soft light",
+      "flat": "Diffused light, hardly any shadow"
+    },
+    "lightReason": {
+      "highSun": "high sun",
+      "midSun": "sun halfway up",
+      "lowSun": "low sun",
+      "clouds": "{value}% cloud cover"
+    },
+    "lightClearSky": "Estimated for a clear sky."
+  },
+  "Weather": {
+    "title": "Weather",
+    "titleAt": "Weather · {time}",
+    "cover": "Cloud cover {value}",
+    "rain": "Chance of rain {value}",
+    "sky": {
+      "clear": "Clear",
+      "mostlyClear": "Mostly clear",
+      "partly": "Partly cloudy",
+      "mostlyCloudy": "Mostly cloudy",
+      "overcast": "Overcast"
+    },
+    "later": "The weather forecast appears 7 days before the shoot.",
+    "outside": "Weather for places outside the US is still in the works.",
+    "unavailable": "The weather forecast is unavailable right now.",
+    "source": "Forecast: US National Weather Service (NWS)."
   }
 }

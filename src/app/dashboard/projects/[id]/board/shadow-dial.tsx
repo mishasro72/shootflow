@@ -1,8 +1,9 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 
+import { lightQuality, SHADOW_STYLE } from "@/lib/sun/hardness";
 import type { SunStep } from "@/lib/sun/place-light";
 import {
   compassPoint,
@@ -97,6 +98,8 @@ function rim(bearing: number): GroundPoint {
 export function ShadowDial({ sun, openAt }: { sun: SunStep[]; openAt: number | null }) {
   const t = useTranslations("Board");
   const locale = useLocale();
+  // A filter needs an id unique on the page (several place cards); keep it CSS-safe.
+  const blurId = `shadow-blur-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [minute, setMinute] = useState(openAt ?? sun[0]?.minute ?? 0);
 
   const first = sun[0];
@@ -123,6 +126,18 @@ export function ShadowDial({ sun, openAt }: { sun: SunStep[]; openAt: number | n
           length: formatLength(length, locale),
         });
 
+  // How hard the light is (clouds from the forecast, height of the sun) sets how dark and
+  // how blurred the shadow is drawn; at golden hour the ground turns warm.
+  const quality = lightQuality(step.altitude, step.cover);
+  const style = SHADOW_STYLE[quality.level];
+  const qualityText = t("lightQuality", {
+    level: t(`lightLevel.${quality.level}`),
+    reason:
+      quality.reason === "clouds"
+        ? t("lightReason.clouds", { value: step.cover ?? 0 })
+        : t(`lightReason.${quality.reason}`),
+  });
+  const golden = step.altitude < 6;
   const shadow = points(
     shadowOutline(step.bearing, step.altitude, OBELISK, SHADOW_MAX_M).map((p) => ({ ...p, z: 0 })),
   );
@@ -155,14 +170,21 @@ export function ShadowDial({ sun, openAt }: { sun: SunStep[]; openAt: number | n
         viewBox="0 0 180 150"
         className="mx-auto h-auto w-full max-w-56"
         role="img"
-        aria-label={`${sunText} ${castText}`}
+        aria-label={`${sunText} ${castText} ${qualityText}`}
       >
+        {style.blur > 0 && (
+          <defs>
+            <filter id={blurId} x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation={style.blur} />
+            </filter>
+          </defs>
+        )}
         <ellipse
           cx={CX}
           cy={CY}
           rx={GROUND_M * PX_PER_M}
           ry={GROUND_M * PX_PER_M * TILT}
-          className="fill-background stroke-border"
+          className={golden ? "fill-amber-50 stroke-border dark:fill-amber-950" : "fill-background stroke-border"}
           strokeWidth="1"
         />
         <line
@@ -189,7 +211,14 @@ export function ShadowDial({ sun, openAt }: { sun: SunStep[]; openAt: number | n
         >
           {t("shadowNorth")}
         </text>
-        {shadow && <polygon points={shadow} className="fill-foreground/30" />}
+        {shadow && (
+          <polygon
+            points={shadow}
+            className="fill-foreground"
+            opacity={style.opacity}
+            filter={style.blur > 0 ? `url(#${blurId})` : undefined}
+          />
+        )}
         {sunBehind && sunMark}
         <g className="stroke-stone-500" strokeWidth="0.5" strokeLinejoin="round">
           <polygon points={points([FOOT.w, FOOT.s, HEAD.s, HEAD.w])} className={southWest} />
@@ -202,6 +231,10 @@ export function ShadowDial({ sun, openAt }: { sun: SunStep[]; openAt: number | n
       <div className="flex flex-col gap-1">
         <p>{sunText}</p>
         <p>{castText}</p>
+        <p data-testid="light-quality">
+          {qualityText}
+          {step.cover === null && ` ${t("lightClearSky")}`}
+        </p>
       </div>
       <label className="flex flex-col gap-1">
         <span className="text-muted-foreground">{t("shadowTime")}</span>

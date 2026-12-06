@@ -22,8 +22,10 @@ import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/confirm-button";
+import { WeatherInfo } from "@/components/weather/weather-info";
 import { getEnv } from "@/lib/env";
 import { getDayLight, goldenHourAdvice, type TimeRange } from "@/lib/sun/light";
+import { shootWeather } from "@/lib/weather/fetch-weather";
 import { formatShootDate, formatShootTime, formatTimeZone } from "@/lib/time/format";
 import { utcToZonedLocal } from "@/lib/time/zoned";
 
@@ -70,6 +72,11 @@ export default async function ProjectPage({ params }: Props) {
           coords.lng,
           project.timezone,
         )
+      : null;
+  // Weather at the shoot from NWS (US only, up to seven days ahead), next to the light.
+  const weather =
+    light && project.shoot_start && coords
+      ? await shootWeather(coords.lat, coords.lng, new Date(project.shoot_start))
       : null;
   const advice =
     light && project.shoot_start
@@ -209,6 +216,11 @@ export default async function ProjectPage({ params }: Props) {
                   {t("lightShift", { time: clock(advice.range.start) })}
                 </SubmitButton>
               </form>
+            </div>
+          )}
+          {weather && project.shoot_start && (
+            <div className="mt-3">
+              <WeatherInfo view={weather.view} time={clock(new Date(project.shoot_start))} />
             </div>
           )}
         </InfoCard>

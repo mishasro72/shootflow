@@ -14,6 +14,8 @@ export type SunStep = {
   bearing: number;
   /** Degrees above the horizon, one decimal. */
   altitude: number;
+  /** Cloud cover from the forecast, %, or null when there is none (see 7a-2d). */
+  cover: number | null;
 };
 
 /** A place card's light on the shoot day, already written out in the place's time zone. */
@@ -35,7 +37,8 @@ export type PlaceLight = {
  * Light at a place on the shoot day. `date` is the shoot day ("YYYY-MM-DD") in the
  * project's time zone; times are shown in the place's own zone, since that is where
  * the sun is (a second location may be in another zone). `shootStart` (a moment, or
- * null when the shoot has no time) is where the shadow dial opens.
+ * null when the shoot has no time) is where the shadow dial opens; `coverAt` gives the
+ * forecast cloud cover at a moment, when there is a forecast.
  */
 export function placeLight(
   date: string,
@@ -45,6 +48,7 @@ export function placeLight(
   locale: string,
   none: string,
   shootStart: string | null = null,
+  coverAt: (at: Date) => number | null = () => null,
 ): PlaceLight {
   const light = getDayLight(date, lat, lng, timeZone);
   const span = (range: TimeRange | null) =>
@@ -55,6 +59,7 @@ export function placeLight(
     time: clock(step.at),
     bearing: Math.round(step.bearing),
     altitude: Math.round(step.altitude * 10) / 10,
+    cover: coverAt(step.at),
   }));
   const local = shootStart ? utcToZonedLocal(shootStart, timeZone).time : null;
   const shootMinute = local ? Number(local.slice(0, 2)) * 60 + Number(local.slice(3, 5)) : null;

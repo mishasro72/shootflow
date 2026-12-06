@@ -22,6 +22,15 @@ describe("placeLight", () => {
     expect(light.openAt).toBe(9 * 60);
     const noTime = placeLight("2026-11-14", 35.7796, -78.6382, "America/New_York", "en-US", "—");
     expect(noTime.openAt).toBe(12 * 60);
+    expect(nine?.cover).toBeNull();
+  });
+
+  it("puts the forecast cloud cover on each step when there is a forecast", () => {
+    const cloudy = placeLight("2026-11-14", 35.7796, -78.6382, "America/New_York", "en-US", "—", null, (at) =>
+      at.getUTCHours() >= 17 ? 90 : 10,
+    );
+    expect(cloudy.sun.find((step) => step.minute === 11 * 60)?.cover).toBe(10);
+    expect(cloudy.sun.find((step) => step.minute === 13 * 60)?.cover).toBe(90);
   });
 
   it("shows `none` for light the day does not have (polar night)", () => {
