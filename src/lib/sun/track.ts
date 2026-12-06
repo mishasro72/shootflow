@@ -79,3 +79,50 @@ export function openingMinute(
     Math.abs(next.minute - shootMinute) < Math.abs(best.minute - shootMinute) ? next : best,
   ).minute;
 }
+
+/** A point on the ground, in metres from the subject: east and north. */
+export type GroundPoint = { e: number; n: number };
+
+/** Convex hull of points on the ground (Andrew's monotone chain), counter-clockwise. */
+function hull(points: GroundPoint[]): GroundPoint[] {
+  const sorted = [...points].sort((a, b) => a.e - b.e || a.n - b.n);
+  const turn = (o: GroundPoint, a: GroundPoint, b: GroundPoint) =>
+    (a.e - o.e) * (b.n - o.n) - (a.n - o.n) * (b.e - o.e);
+  const half = (list: GroundPoint[]) => {
+    const out: GroundPoint[] = [];
+    for (const p of list) {
+      while (out.length > 1 && turn(out[out.length - 2]!, out[out.length - 1]!, p) <= 0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  return [...half(sorted), ...half([...sorted].reverse())];
+}
+
+/**
+ * The shadow on flat ground of an upright box (a person: `halfWidth` east–west,
+ * `halfDepth` north–south, `height` tall) standing at the origin: its footprint joined
+ * to the footprint moved away from the sun by the shadow length, at most `maxLength`
+ * (a long evening shadow is drawn up to the edge of the picture). Empty when the sun is
+ * below the horizon.
+ */
+export function shadowOutline(
+  sunBearing: number,
+  altitude: number,
+  size: { halfWidth: number; halfDepth: number; height: number },
+  maxLength: number,
+): GroundPoint[] {
+  const length = shadowLength(altitude, size.height);
+  if (length === null) return [];
+  const toward = (shadowBearing(sunBearing) * Math.PI) / 180;
+  const reach = Math.min(length, maxLength);
+  const shift = { e: Math.sin(toward) * reach, n: Math.cos(toward) * reach };
+  const foot: GroundPoint[] = [
+    { e: -size.halfWidth, n: -size.halfDepth },
+    { e: size.halfWidth, n: -size.halfDepth },
+    { e: size.halfWidth, n: size.halfDepth },
+    { e: -size.halfWidth, n: size.halfDepth },
+  ];
+  return hull([...foot, ...foot.map((p) => ({ e: p.e + shift.e, n: p.n + shift.n }))]);
+}

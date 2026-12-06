@@ -6,6 +6,7 @@ import {
   PERSON_HEIGHT_M,
   shadowBearing,
   shadowLength,
+  shadowOutline,
   sunTrack,
   TRACK_STEP_MINUTES,
 } from "./track";
@@ -87,5 +88,39 @@ describe("openingMinute", () => {
   it("opens on the highest sun when the shoot has no time, and on nothing at night", () => {
     expect(openingMinute(track, null)).toBe(12 * 60);
     expect(openingMinute([], 12 * 60)).toBeNull();
+  });
+});
+
+describe("shadowOutline", () => {
+  const person = { halfWidth: 0.2, halfDepth: 0.1, height: 1.7 };
+  const extent = (points: { e: number; n: number }[]) => ({
+    minE: Math.min(...points.map((p) => p.e)),
+    maxE: Math.max(...points.map((p) => p.e)),
+    minN: Math.min(...points.map((p) => p.n)),
+    maxN: Math.max(...points.map((p) => p.n)),
+  });
+
+  it("falls north as long as the person is tall when the sun is in the south at 45°", () => {
+    const box = extent(shadowOutline(180, 45, person, 10));
+    expect(box.minN).toBeCloseTo(-0.1, 5);
+    expect(box.maxN).toBeCloseTo(0.1 + 1.7, 5);
+    expect(box.minE).toBeCloseTo(-0.2, 5);
+    expect(box.maxE).toBeCloseTo(0.2, 5);
+  });
+
+  it("falls west in the morning and east in the evening", () => {
+    expect(extent(shadowOutline(90, 20, person, 10)).minE).toBeLessThan(-4);
+    expect(extent(shadowOutline(270, 20, person, 10)).maxE).toBeGreaterThan(4);
+  });
+
+  it("stops at maxLength when the sun is low, and is empty at night", () => {
+    expect(extent(shadowOutline(180, 2, person, 5)).maxN).toBeCloseTo(0.1 + 5, 5);
+    expect(shadowOutline(180, 0, person, 5)).toEqual([]);
+  });
+
+  it("is a convex outline: the footprint corners and the far corners", () => {
+    const outline = shadowOutline(135, 30, person, 10);
+    expect(outline.length).toBeGreaterThanOrEqual(4);
+    expect(outline.length).toBeLessThanOrEqual(6);
   });
 });
