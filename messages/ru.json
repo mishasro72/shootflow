@@ -336,8 +336,8 @@
     "shadowTime": "Время дня",
     "shadowNorth": "С",
     "shadowSun": "Солнце {from}, {altitude}° над горизонтом.",
-    "shadowCast": "Тень от человека ростом 1,7 м — {direction}, ≈ {length}.",
-    "shadowVeryLong": "очень длинная",
+    "shadowCast": "Тень падает {direction}, её длина ≈ {ratio, plural, one {# высота} few {# высоты} many {# высот} other {# высоты}} предмета: от человека ростом 1,7 м ≈ {length}.",
+    "shadowCastLong": "Тень падает {direction} и очень длинная: солнце у самого горизонта.",
     "shadowNoSun": "В этот день солнце здесь не поднимается.",
     "shadowNote": "Дома, деревья и рельеф не учитываются.",
     "sunFrom": {

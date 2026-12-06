@@ -92,7 +92,14 @@ describe("openingMinute", () => {
 });
 
 describe("shadowOutline", () => {
-  const person = { halfWidth: 0.2, halfDepth: 0.1, height: 1.7 };
+  // A box 0.4 m wide (east–west), 0.2 m deep and 1.7 m tall: its base and top corners.
+  const corners = [
+    { e: -0.2, n: -0.1 },
+    { e: 0.2, n: -0.1 },
+    { e: 0.2, n: 0.1 },
+    { e: -0.2, n: 0.1 },
+  ];
+  const box = [...corners.map((c) => ({ ...c, z: 0 })), ...corners.map((c) => ({ ...c, z: 1.7 }))];
   const extent = (points: { e: number; n: number }[]) => ({
     minE: Math.min(...points.map((p) => p.e)),
     maxE: Math.max(...points.map((p) => p.e)),
@@ -100,27 +107,28 @@ describe("shadowOutline", () => {
     maxN: Math.max(...points.map((p) => p.n)),
   });
 
-  it("falls north as long as the person is tall when the sun is in the south at 45°", () => {
-    const box = extent(shadowOutline(180, 45, person, 10));
-    expect(box.minN).toBeCloseTo(-0.1, 5);
-    expect(box.maxN).toBeCloseTo(0.1 + 1.7, 5);
-    expect(box.minE).toBeCloseTo(-0.2, 5);
-    expect(box.maxE).toBeCloseTo(0.2, 5);
+  it("falls north as long as the box is tall when the sun is in the south at 45°", () => {
+    const shadow = extent(shadowOutline(180, 45, box, 10));
+    expect(shadow.minN).toBeCloseTo(-0.1, 5);
+    expect(shadow.maxN).toBeCloseTo(0.1 + 1.7, 5);
+    expect(shadow.minE).toBeCloseTo(-0.2, 5);
+    expect(shadow.maxE).toBeCloseTo(0.2, 5);
   });
 
   it("falls west in the morning and east in the evening", () => {
-    expect(extent(shadowOutline(90, 20, person, 10)).minE).toBeLessThan(-4);
-    expect(extent(shadowOutline(270, 20, person, 10)).maxE).toBeGreaterThan(4);
+    expect(extent(shadowOutline(90, 20, box, 10)).minE).toBeLessThan(-4);
+    expect(extent(shadowOutline(270, 20, box, 10)).maxE).toBeGreaterThan(4);
   });
 
-  it("stops at maxLength when the sun is low, and is empty at night", () => {
-    expect(extent(shadowOutline(180, 2, person, 5)).maxN).toBeCloseTo(0.1 + 5, 5);
-    expect(shadowOutline(180, 0, person, 5)).toEqual([]);
+  it("is shrunk to maxLength when the sun is low, and empty at night", () => {
+    expect(extent(shadowOutline(180, 2, box, 5)).maxN).toBeCloseTo(0.1 + 5, 5);
+    expect(shadowOutline(180, 0, box, 5)).toEqual([]);
   });
 
-  it("is a convex outline: the footprint corners and the far corners", () => {
-    const outline = shadowOutline(135, 30, person, 10);
-    expect(outline.length).toBeGreaterThanOrEqual(4);
-    expect(outline.length).toBeLessThanOrEqual(6);
+  it("ends in a point under a pointed top", () => {
+    const pyramid = [...corners.map((c) => ({ ...c, z: 0 })), { e: 0, n: 0, z: 1 }];
+    const outline = shadowOutline(180, 45, pyramid, 10);
+    expect(outline.some((p) => Math.abs(p.e) < 1e-9 && Math.abs(p.n - 1) < 1e-9)).toBe(true);
+    expect(outline).toHaveLength(5);
   });
 });

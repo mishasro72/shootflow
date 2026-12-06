@@ -100,29 +100,30 @@ function hull(points: GroundPoint[]): GroundPoint[] {
   return [...half(sorted), ...half([...sorted].reverse())];
 }
 
+/** A point of a shape: metres east, north and up from where it stands. */
+export type ShapePoint = GroundPoint & { z: number };
+
 /**
- * The shadow on flat ground of an upright box (a person: `halfWidth` east–west,
- * `halfDepth` north–south, `height` tall) standing at the origin: its footprint joined
- * to the footprint moved away from the sun by the shadow length, at most `maxLength`
- * (a long evening shadow is drawn up to the edge of the picture). Empty when the sun is
- * below the horizon.
+ * The shadow on flat ground of a shape given by its corner points (an obelisk: the
+ * corners of its base, of its top and the tip): every point is moved away from the sun
+ * by its height over the tangent of the sun's height, and the outline of all of them is
+ * the shadow. A long shadow is shrunk as a whole so its far end stays within `maxLength`
+ * (the edge of the picture). Empty when the sun is below the horizon.
  */
 export function shadowOutline(
   sunBearing: number,
   altitude: number,
-  size: { halfWidth: number; halfDepth: number; height: number },
+  points: ShapePoint[],
   maxLength: number,
 ): GroundPoint[] {
-  const length = shadowLength(altitude, size.height);
-  if (length === null) return [];
+  const perMetre = shadowLength(altitude, 1);
+  if (perMetre === null || points.length === 0) return [];
   const toward = (shadowBearing(sunBearing) * Math.PI) / 180;
-  const reach = Math.min(length, maxLength);
-  const shift = { e: Math.sin(toward) * reach, n: Math.cos(toward) * reach };
-  const foot: GroundPoint[] = [
-    { e: -size.halfWidth, n: -size.halfDepth },
-    { e: size.halfWidth, n: -size.halfDepth },
-    { e: size.halfWidth, n: size.halfDepth },
-    { e: -size.halfWidth, n: size.halfDepth },
-  ];
-  return hull([...foot, ...foot.map((p) => ({ e: p.e + shift.e, n: p.n + shift.n }))]);
+  const far = Math.max(...points.map((p) => p.z)) * perMetre;
+  const scale = far > maxLength ? maxLength / far : 1;
+  const moved = points.map((p) => {
+    const reach = p.z * perMetre * scale;
+    return { e: p.e + Math.sin(toward) * reach, n: p.n + Math.cos(toward) * reach };
+  });
+  return hull([...points.map(({ e, n }) => ({ e, n })), ...moved]);
 }
