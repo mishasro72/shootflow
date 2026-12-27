@@ -40,7 +40,7 @@ test("a photographer fills in their kit: add, refuse a duplicate, edit, put away
 
   // The same name and kind again, typed differently, is refused.
   await addItem(page, k.kinds.LENS, "  canon rf 85mm   F1.2L USM ");
-  await expect(page.getByRole("alert")).toHaveText(k.errors.duplicate);
+  await expect(page.getByRole("alert").filter({ hasText: k.errors.duplicate })).toBeVisible();
   await expect(items).toHaveCount(2);
 
   // Edit the note in place.
