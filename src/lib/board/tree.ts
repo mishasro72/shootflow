@@ -4,6 +4,7 @@
  * into the feed and compute new orders. No React or database here, so they are easy to test.
  */
 import type { PlaceLight } from "@/lib/sun/place-light";
+import type { WeatherView } from "@/lib/weather/nws";
 
 export type BoardKind = "GROUP" | "IMAGE" | "PALETTE" | "NOTE" | "LINK" | "LOCATION";
 export type GroupRole = "LOOK" | "SECTION";
@@ -30,6 +31,8 @@ export type BoardItem = {
   image_url?: string | null;
   /** Place cards: light on the shoot day there; "noDate" when the shoot has no date yet. */
   place_light?: PlaceLight | "noDate" | null;
+  /** The weather at the shoot for a place card (US only, seven days ahead); null when there is none. */
+  place_weather?: WeatherView | null;
 };
 
 export type FeedNode = BoardItem & { children: FeedNode[] };
