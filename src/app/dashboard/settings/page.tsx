@@ -1,6 +1,7 @@
-import { CalendarPlus, HardDrive, RefreshCw } from "lucide-react";
+import { Backpack, CalendarPlus, ChevronRight, HardDrive, RefreshCw } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ConfirmButton } from "@/components/confirm-button";
@@ -31,11 +32,19 @@ export default async function SettingsPage() {
 
   // The feed token is readable by studio members through RLS; only the server can change it.
   const supabase = await createSupabaseServerClient();
-  const { data: workspace } = await supabase
-    .from("workspaces")
-    .select("calendar_feed_token, storage_used_bytes, plan:plans (max_storage_bytes)")
-    .eq("id", context.workspace.id)
-    .maybeSingle();
+  const [{ data: workspace }, { count: kitCount }] = await Promise.all([
+    supabase
+      .from("workspaces")
+      .select("calendar_feed_token, storage_used_bytes, plan:plans (max_storage_bytes)")
+      .eq("id", context.workspace.id)
+      .maybeSingle(),
+    // "My kit": items in use (put-away ones are not counted).
+    supabase
+      .from("gear_items")
+      .select("id", { count: "exact", head: true })
+      .eq("workspace_id", context.workspace.id)
+      .is("archived_at", null),
+  ]);
 
   const feedUrl = workspace
     ? new URL(`/api/calendar/${workspace.calendar_feed_token}/shoots.ics`, env.NEXT_PUBLIC_APP_URL).toString()
@@ -69,6 +78,25 @@ export default async function SettingsPage() {
             <span className="text-sm font-medium">{tCommon("language")}</span>
             <LocaleSwitcher />
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle as="h2" className="flex items-center gap-2">
+            <Backpack className="size-4" aria-hidden />
+            {t("kitTitle")}
+          </CardTitle>
+          <CardDescription>{t("kitLead")}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <span data-testid="kit-count">{t("kitCount", { count: kitCount ?? 0 })}</span>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/dashboard/settings/kit">
+              {t("kitOpen")}
+              <ChevronRight aria-hidden />
+            </Link>
+          </Button>
         </CardContent>
       </Card>
 
